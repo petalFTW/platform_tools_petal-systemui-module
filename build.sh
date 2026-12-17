@@ -19,13 +19,17 @@ if [ ! -s "$SOURCE_APK" ]; then
   echo "Build it first with: m SystemUI" >&2
   exit 1
 fi
-if [ ! -s "$SOURCE_SF" ]; then
+# PETAL_MODULE_NO_SF=1 = systemui/hub only, leave the rom's surfaceflinger alone
+SHIP_SF=1
+[ "${PETAL_MODULE_NO_SF:-0}" = "1" ] && SHIP_SF=0
+if [ "$SHIP_SF" = 1 ] && [ ! -s "$SOURCE_SF" ]; then
   echo "surfaceflinger was not found at: $SOURCE_SF" >&2
-  echo "Build it first with: m surfaceflinger" >&2
+  echo "Build it first with: m surfaceflinger (or PETAL_MODULE_NO_SF=1 to skip it)" >&2
   exit 1
 fi
 
-mkdir -p "$PAYLOAD/system/system_ext/priv-app/SystemUI" "$PAYLOAD/system/bin"
+mkdir -p "$PAYLOAD/system/system_ext/priv-app/SystemUI"
+[ "$SHIP_SF" = 1 ] && mkdir -p "$PAYLOAD/system/bin"
 cp "$MODULE_ROOT/module.prop" "$MODULE_ROOT/customize.sh" "$PAYLOAD/"
 cp "$SOURCE_APK" "$PAYLOAD/system/system_ext/priv-app/SystemUI/SystemUI.apk"
 # The ROM's preopt belongs to the old APK; ship the matching one or ART rejects it.
@@ -47,8 +51,26 @@ if [ -s "$HUB_SRC/PetalHub.apk" ]; then
     cp "$HUB_SRC"/oat/arm64/PetalHub.{odex,vdex} "$PAYLOAD/system/system_ext/priv-app/PetalHub/oat/arm64/"
   fi
 fi
-cp "$SOURCE_SF" "$PAYLOAD/system/bin/surfaceflinger"
-chmod 0755 "$PAYLOAD/customize.sh" "$PAYLOAD/system/bin/surfaceflinger"
+# launcher reports whether its depth clock is actually on the workspace
+if [ "${PETAL_MODULE_INCLUDE_LAUNCHER:-0}" = "1" ]; then
+  LAUNCHER_SRC="$PRODUCT_OUT/system_ext/priv-app/Launcher3QuickStep"
+  if [ ! -s "$LAUNCHER_SRC/Launcher3QuickStep.apk" ] ||
+      [ ! -s "$LAUNCHER_SRC/oat/arm64/Launcher3QuickStep.odex" ] ||
+      [ ! -s "$LAUNCHER_SRC/oat/arm64/Launcher3QuickStep.vdex" ] ||
+      [ "$LAUNCHER_SRC/oat/arm64/Launcher3QuickStep.odex" -ot "$LAUNCHER_SRC/Launcher3QuickStep.apk" ]; then
+    echo "Build Launcher3QuickStep with matching preopt before including it" >&2
+    exit 1
+  fi
+  mkdir -p "$PAYLOAD/system/system_ext/priv-app/Launcher3QuickStep/oat/arm64"
+  cp "$LAUNCHER_SRC/Launcher3QuickStep.apk" "$PAYLOAD/system/system_ext/priv-app/Launcher3QuickStep/"
+  cp "$LAUNCHER_SRC"/oat/arm64/Launcher3QuickStep.{odex,vdex} \
+    "$PAYLOAD/system/system_ext/priv-app/Launcher3QuickStep/oat/arm64/"
+fi
+chmod 0755 "$PAYLOAD/customize.sh"
+if [ "$SHIP_SF" = 1 ]; then
+  cp "$SOURCE_SF" "$PAYLOAD/system/bin/surfaceflinger"
+  chmod 0755 "$PAYLOAD/system/bin/surfaceflinger"
+fi
 
 (cd "$PAYLOAD" && zip -q -r -9 "$ARCHIVE" .)
 zip -q -T "$ARCHIVE"

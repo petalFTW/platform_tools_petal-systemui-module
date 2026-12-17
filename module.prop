@@ -1,6 +1,6 @@
 id=petal_systemui_dev
 name=petalOS SystemUI Dev Override
-version=59.0-shadow-pathop
-versionCode=59
+version=63.0-halo
+versionCode=63
 author=petalOS
-description=Battery pass: AOD popup rides the doze pulse at normal screen brightness (no full wake), island HUN replace skips while dozing, island chip is smoked glass (no blur) crossfading into the blurred card, shadow cut out via cpu path op (v58 clipOutPath gpu hang fix), 30fps equalizer and record spin, media ticker sleeps with the screen, idle power relay waits out the grace. Matching preopt + same surfaceflinger.
+description=Halo: aligned shade icons, clock/date handoff, home depth clock awareness, smooth unlock and inward island folds on both sides. SystemUI + Hub + Launcher3QuickStep; no SurfaceFlinger.
